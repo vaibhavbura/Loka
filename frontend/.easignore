@@ -1,0 +1,16 @@
+node_modules
+.git
+venv
+android/app/build
+ios/build
+web-build
+
+*.mp4
+*.mov
+*.avi
+*.pdf
+*.zip
+
+__pycache__
+*.pyc
+*.pkl
