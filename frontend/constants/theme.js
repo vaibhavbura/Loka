@@ -20,6 +20,13 @@ export const theme = {
 
     rose: "#E0245E",          
     roseLight: "#F06292",
+
+    // Glassmorphism & Neon
+    glass: "rgba(255, 255, 255, 0.7)",
+    glassBorder: "rgba(255, 255, 255, 0.5)",
+    glassDark: "rgba(20, 23, 26, 0.6)",
+    neonBlue: "#00f3ff",
+    neonPink: "#ff00ff",
   },
 
   fonts: {

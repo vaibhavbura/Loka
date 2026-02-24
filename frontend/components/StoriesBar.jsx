@@ -5,9 +5,10 @@ import {
   FlatList, 
   TouchableOpacity, 
   StyleSheet, 
-  Image, 
   Animated 
 } from "react-native";
+import { Image } from "expo-image";
+import { LinearGradient } from 'expo-linear-gradient';
 import { hp, wp } from "../helpers/common";
 import { theme } from "../constants/theme";
 
@@ -19,7 +20,7 @@ const StoriesBar = ({ stories = [], onPress }) => {
   useEffect(() => {
     Animated.timing(fadeAnim, {
       toValue: 1,
-      duration: 350,
+      duration: 500,
       useNativeDriver: true,
     }).start();
   }, []);
@@ -32,16 +33,28 @@ const StoriesBar = ({ stories = [], onPress }) => {
         showsHorizontalScrollIndicator={false}
         keyExtractor={(item) => item.id.toString()}
         contentContainerStyle={{ paddingHorizontal: wp(3) }}
-        renderItem={({ item }) => (
+        renderItem={({ item, index }) => (
           <TouchableOpacity
-            onPress={() => onPress(item)}
+            onPress={() => onPress && onPress(index)}
             style={styles.storyWrapper}
             activeOpacity={0.8}
           >
-            {/* Story Ring */}
-            <View style={[styles.outerCircle, item.unread && styles.unread]}>
-              <Image source={{ uri: item.image }} style={styles.storyImage} />
-            </View>
+            {/* Gradient Ring */}
+            <LinearGradient
+              colors={item.unread !== false ? ['#F9CE34', '#EE2A7B', '#6228D7'] : ['#ddd', '#bbb']}
+              start={{ x: 0, y: 1 }}
+              end={{ x: 1, y: 0 }}
+              style={styles.gradientRing}
+            >
+              <View style={styles.innerCircle}>
+                <Image 
+                  source={{ uri: item.image }} 
+                  style={styles.storyImage} 
+                  transition={200} 
+                  contentFit="cover" 
+                />
+              </View>
+            </LinearGradient>
 
             <Text numberOfLines={1} style={styles.label}>
               {item.title}
@@ -57,8 +70,8 @@ export default StoriesBar;
 
 const styles = StyleSheet.create({
   container: {
-    marginTop: hp(1.2),
-    marginBottom: hp(1),
+    marginTop: hp(1.5),
+    marginBottom: hp(1.5),
   },
 
   storyWrapper: {
@@ -66,30 +79,24 @@ const styles = StyleSheet.create({
     marginRight: wp(4),
   },
 
-  // IG-like ring glow
-  outerCircle: {
-    width: hp(8),
-    height: hp(8),
-    borderRadius: hp(4),
-    padding: 3,
-    borderWidth: 2.5,
-    borderColor: "rgba(255,255,255,0.25)",
-    backgroundColor: "rgba(255,255,255,0.05)",
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.2,
-    shadowRadius: 4,
-    elevation: 5,
+  gradientRing: {
+    width: hp(8.5),
+    height: hp(8.5),
+    borderRadius: hp(4.25),
+    padding: 2.5, // Thickness of the ring
     justifyContent: "center",
     alignItems: "center",
   },
 
-  unread: {
-    borderColor: theme.colors.primary,
-    shadowColor: theme.colors.primary,
-    shadowOpacity: 0.5,
-    shadowRadius: 10,
-    elevation: 7,
+  innerCircle: {
+    flex: 1,
+    width: "100%",
+    height: "100%",
+    borderRadius: hp(4),
+    backgroundColor: "#fff", // Gap between ring and image
+    padding: 2.5, // Gap width
+    justifyContent: "center",
+    alignItems: "center",
   },
 
   storyImage: {

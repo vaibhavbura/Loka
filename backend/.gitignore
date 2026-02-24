@@ -1,0 +1,5 @@
+venv
+app/__pycache__
+app/models/__pycache__
+app/districts/__pycache__
+app/stories/__pycache__

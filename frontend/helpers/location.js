@@ -32,9 +32,7 @@ export const getReadableLocation = async (lat, lon) => {
 
     if (!geo || geo.length === 0) return "Unknown Area";
 
-    let place = geo[0];
-
-    // Extract only useful information
+    const place = geo[0];
     const locality =
       place.suburb ||
       place.district ||
@@ -47,10 +45,7 @@ export const getReadableLocation = async (lat, lon) => {
       place.district ||
       place.subregion;
 
-    
-    if (locality && city) {
-      return `${locality}, ${city}`;
-    }
+    if (locality && city) return `${locality}, ${city}`;
 
     return locality || city || "Unknown Area";
   } catch (err) {
@@ -59,3 +54,17 @@ export const getReadableLocation = async (lat, lon) => {
   }
 };
 
+export const getLocationAddress = async (lat, lon) => {
+  try {
+    let geo = await Location.reverseGeocodeAsync({
+      latitude: lat,
+      longitude: lon,
+    });
+
+    if (!geo || geo.length === 0) return null;
+    return geo[0];
+  } catch (err) {
+    console.log("Reverse Geocode Error:", err);
+    return null;
+  }
+};

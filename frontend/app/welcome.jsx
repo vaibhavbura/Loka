@@ -23,7 +23,7 @@ export default function Welcome() {
         />
 
         <View style={styles.textContainer}>
-          <Text style={styles.title}>Loka </Text>
+          <Text style={styles.title}>goVector</Text>
           <Text style={styles.punchline}>Cut through the chatter.
 Get local. Get real.</Text>
         </View>
@@ -32,10 +32,10 @@ Get local. Get real.</Text>
         <View style={styles.footer}>
           <Button 
             title="Get Started" 
-            onPress={() => router.push('signUp')}
+            onPress={() => router.push('home')}
           />
         </View>
-        <View style={styles.bottomTextContainer}>
+        {/* <View style={styles.bottomTextContainer}>
           <Text style={styles.loginText}>
 
             Already have an account!
@@ -48,7 +48,7 @@ Get local. Get real.</Text>
             </Pressable>
 
 
-        </View>
+        </View> */}
 
       </View>
     </ScreenWrapper>
@@ -65,8 +65,9 @@ const styles = StyleSheet.create({
   },
 
   welcomeImage: {
-    height: hp(40),
-    width: wp(80),
+    height: hp(45),
+    width: wp(90),
+
   },
 
   textContainer: {
@@ -89,7 +90,7 @@ const styles = StyleSheet.create({
 
   footer: {
     width: "100%",
-    marginBottom: hp(-10),
+    marginBottom: hp(5),
   },
   bottomTextContainer:{
     flexDirection:'row',

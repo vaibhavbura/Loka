@@ -1,2 +1,2 @@
-export const supabaseUrl = 'https://kdgdtcmccyzmtuymaild.supabase.co';
-export const supabaseAnonKey= 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtkZ2R0Y21jY3l6bXR1eW1haWxkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjM2MTgzOTQsImV4cCI6MjA3OTE5NDM5NH0.lP253_esWcfJBlLpnC8htrIRpd07Lz1NJ8SrzVjKzYA';
+export const supabaseUrl = process.env.EXPO_PUBLIC_SUPABASE_URL;
+export const supabaseAnonKey = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY;

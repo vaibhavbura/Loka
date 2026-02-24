@@ -1,28 +1,76 @@
 import React, { useState, useRef, useEffect } from "react";
-import {View,Text,Modal,Image,TouchableOpacity,StyleSheet,} from "react-native";
+import { View, Text, Modal, Image, TouchableOpacity, StyleSheet, FlatList } from "react-native";
 import * as Speech from "expo-speech";
 import { hp, wp } from "../helpers/common";
 import Icon from "../assets/icons";
 import { useLanguage } from "../contexts/LanguageContext";
+import { t } from "../helpers/i18n";
 
-const ExpandedAlertModal = ({ visible, alert, onClose }) => {
-  
-  const { language } = useLanguage(); 
+
+const getLocalizedDescription = (item, lang) => {
+  let d = item.description;
+
+  if (typeof d === "string" && d.trim().startsWith("{")) {
+    try {
+      d = JSON.parse(d);
+    } catch {
+      return item.description || "";
+    }
+  }
+
+  if (typeof d !== "object") return d || "";
+
+  return (
+    d?.[lang]?.description ||
+    d?.en?.description ||
+    item.description ||
+    ""
+  );
+};
+
+const getLocalizedTitle = (item, lang) => {
+  let d = item.description;
+
+  if (typeof d === "string" && d.trim().startsWith("{")) {
+    try {
+      d = JSON.parse(d);
+    } catch {
+      return item.title;
+    }
+  }
+
+  if (typeof d !== "object") return item.title;
+
+  return (
+    d?.[lang]?.title ||
+    d?.en?.title ||
+    item.title
+  );
+};
+
+const ExpandedAlertModal = ({ visible, alert, alerts = [], onClose }) => {
+  const { language } = useLanguage();
   const [isPlaying, setIsPlaying] = useState(false);
+  const [currentPlayingId, setCurrentPlayingId] = useState(null);
   const [seconds, setSeconds] = useState(0);
   const timerRef = useRef(null);
 
-  
   useEffect(() => {
     if (!visible) stopVoice();
   }, [visible]);
 
-  const startVoice = () => {
-    if (!alert) return;
+  const getLocalizedContent = (item) => ({
+    title: getLocalizedTitle(item, language),
+    description: getLocalizedDescription(item, language),
+  });
 
-    stopVoice(); // reset
+  const startVoice = (item) => {
+    if (!item) return;
 
-    const message = `${alert.title}. ${alert.description}`;
+    stopVoice();
+
+    const { title, description } = getLocalizedContent(item);
+    const message = `${title}. ${description}`;
 
     Speech.speak(message, {
       language,
@@ -31,6 +79,7 @@ const ExpandedAlertModal = ({ visible, alert, onClose }) => {
     });
 
     setIsPlaying(true);
+    setCurrentPlayingId(item.id);
 
     timerRef.current = setInterval(() => {
       setSeconds((s) => s + 1);
@@ -40,6 +89,7 @@ const ExpandedAlertModal = ({ visible, alert, onClose }) => {
   const stopVoice = () => {
     Speech.stop();
     setIsPlaying(false);
+    setCurrentPlayingId(null);
     setSeconds(0);
     if (timerRef.current) clearInterval(timerRef.current);
   };
@@ -50,53 +100,91 @@ const ExpandedAlertModal = ({ visible, alert, onClose }) => {
     return `${m}:${s < 10 ? "0" + s : s}`;
   };
 
+  const viewabilityConfig = useRef({ itemVisiblePercentThreshold: 50 }).current;
+
+  const onViewableItemsChanged = useRef(({ viewableItems }) => {
+    if (viewableItems.length > 0) {
+      stopVoice();
+    }
+  }).current;
+
   return (
     <Modal visible={visible} transparent animationType="fade">
       <View style={styles.overlay}>
         <View style={styles.container}>
-          {/* Close */}
           <TouchableOpacity style={styles.closeBtn} onPress={onClose}>
             <Icon name="arrowLeft" size={20} />
           </TouchableOpacity>
 
           {!alert ? (
-            <Text style={{ padding: 20 }}>Loading...</Text>
+            <Text style={{ padding: 20 }}>{t(language, "modal_loading")}</Text>
           ) : (
-            <>
-              <Image source={{ uri: alert.image_url }} style={styles.image} />
+            <FlatList
+              data={alerts.length > 0 ? alerts : [alert]}
+              horizontal
+              pagingEnabled
+              showsHorizontalScrollIndicator={false}
+              keyExtractor={(item) => item.id.toString()}
+              initialScrollIndex={
+                alerts.findIndex((a) => a.id === alert.id) !== -1
+                  ? alerts.findIndex((a) => a.id === alert.id)
+                  : 0
+              }
+              getItemLayout={(data, index) => ({
+                length: wp(95),
+                offset: wp(95) * index,
+                index,
+              })}
+              onViewableItemsChanged={onViewableItemsChanged}
+              viewabilityConfig={viewabilityConfig}
+              renderItem={({ item }) => {
+                const { title, description } = getLocalizedContent(item);
 
-              <Text style={styles.title}>{alert.title}</Text>
+                return (
+                  <View style={{ width: wp(95) }}>
+                    <Image source={{ uri: item.image_url }} style={styles.image} />
 
-              <View style={styles.tag}>
-                <Text style={styles.tagText}>#{alert.tag || "public"}</Text>
-              </View>
+                    <Text style={styles.title}>{title}</Text>
 
-              <Text style={styles.desc}>{alert.description}</Text>
 
-              {/* WhatsApp Voice UI */}
-              <View style={styles.voicePlayer}>
-                <TouchableOpacity
-                  style={styles.playButton}
-                  onPress={() => {
-                    isPlaying ? stopVoice() : startVoice();
-                  }}
-                >
-                  <Icon
-                    name={isPlaying ? "video" : "video"}
-                    size={28}
-                    color="#fff"
-                  />
-                </TouchableOpacity>
 
-                <View style={styles.waveformContainer}>
-                  <View style={styles.waveBar} />
-                  <View style={[styles.waveBar, { height: 12 }]} />
-                  <View style={styles.waveBar} />
+                    <Text style={styles.desc}>{description}</Text>
 
-                  <Text style={styles.timer}>{formatTime(seconds)}</Text>
-                </View>
-              </View>
-            </>
+                    {/* Voice Player
+                    <View style={styles.voicePlayer}>
+                      <TouchableOpacity
+                        style={styles.playButton}
+                        onPress={() =>
+                          isPlaying && currentPlayingId === item.id
+                            ? stopVoice()
+                            : startVoice(item)
+                        }
+                      >
+                        <Icon
+                          name={
+                            isPlaying && currentPlayingId === item.id ? "pause" : "video"
+                          }
+                          size={28}
+                          color="#fff"
+                        />
+                      </TouchableOpacity>
+
+                      <View style={styles.waveformContainer}>
+                        <View style={styles.waveBar} />
+                        <View style={[styles.waveBar, { height: 12 }]} />
+                        <View style={styles.waveBar} />
+
+                        <Text style={styles.timer}>
+                          {isPlaying && currentPlayingId === item.id
+                            ? formatTime(seconds)
+                            : "0:00"}
+                        </Text>
+                      </View>
+                    </View> */}
+                  </View>
+                );
+              }}
+            />
           )}
         </View>
       </View>
@@ -114,7 +202,8 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   container: {
-    width: wp(90),
+    width: wp(95),
+    height: hp(75),
     backgroundColor: "#fff",
     borderRadius: 20,
     paddingBottom: 20,
@@ -139,29 +228,15 @@ const styles = StyleSheet.create({
     fontWeight: "700",
     paddingHorizontal: 18,
   },
-  tag: {
-    backgroundColor: "#e8f2ff",
-    alignSelf: "flex-start",
-    paddingVertical: 5,
-    paddingHorizontal: 12,
-    borderRadius: 12,
-    marginTop: 8,
-    marginLeft: 18,
-  },
-  tagText: {
-    color: "#2196F3",
-    fontWeight: "600",
-  },
+
   desc: {
     paddingHorizontal: 18,
     fontSize: hp(1.9),
     color: "#444",
     marginTop: 12,
     marginBottom: 10,
-    lineHeight: 22,
+    lineHeight: 23,
   },
-
-  // Voice Player
   voicePlayer: {
     flexDirection: "row",
     alignItems: "center",
